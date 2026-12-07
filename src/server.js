@@ -9,7 +9,7 @@ import quotationRoutes from './routes/quotationRoutes.js';
 import invoiceRoutes from './routes/invoiceRoutes.js';
 import projectRoutes from './routes/projectRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
-
+import paymentReceiptRoutes from './routes/paymentReceiptRoutes.js';
 // Connect to MongoDB Database
 connectDB();
 
@@ -27,6 +27,8 @@ app.use('/api/quotations', quotationRoutes);
 app.use('/api/invoices', invoiceRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/payment-receipts', paymentReceiptRoutes);
+
 // Start Server
 const PORT = process.env.PORT || 5000;
 app.get('/api/test', (req, res) => {

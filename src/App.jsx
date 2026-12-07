@@ -17,6 +17,9 @@ const BillingPage = lazy(() => import("./pages/BillingPage.jsx"));
 const LaborPage = lazy(() => import("./pages/LaborPage.jsx"));
 const ProjectHandlingPage = lazy(() => import("./pages/ProjectHandlingPage.jsx"));
 const ReportPage = lazy(() => import("./pages/ReportPage.jsx"));
+const PaymentReceiptPage = lazy(
+  () => import("./pages/PaymentReceiptPage.jsx")
+);
 
 import { useLanguage } from "./context/LanguageContext.jsx";
 
@@ -65,7 +68,15 @@ const modules = [
   icon: FileText,
   color: "reports",
   image: "/reports.png"
-}
+},
+{
+  id: "paymentReceipts",
+  titleKey: "paymentReceiptTitle",
+  descKey: "paymentReceiptDesc",
+  icon: ReceiptText,
+  color: "billing",
+  image: "/billing.png"
+},
 ];
 
 /* =========================================
@@ -1234,6 +1245,11 @@ export default function App() {
     { id: "labors", title: t("laborManagement"), icon: HardHat },
     { id: "projects", title: t("projectHandling"), icon: FolderKanban },
     { id: "reports", title: t("reportsTitle"), icon: FileText },
+    {
+  id: "paymentReceipts",
+  title: "Payment Receipt",
+  icon: ReceiptText
+},
   ];
 
   const quickActions = [
@@ -1241,7 +1257,12 @@ export default function App() {
     { title: t("newQuotation"), id: "quotations", icon: FileText },
     { title: t("addLabour"), id: "labors", icon: HardHat },
     { title: t("openProjects"), id: "projects", icon: Plus },
-{ title: t("reportsTitle"), id: "reports", icon: FileText },  ];
+{ title: t("reportsTitle"), id: "reports", icon: FileText },
+{
+  title: "Payment Receipt",
+  id: "paymentReceipts",
+  icon: ReceiptText
+},  ];
 
   const openModule = (id) => {
     setActiveTab(id);
@@ -1261,6 +1282,8 @@ export default function App() {
         return <ProjectHandlingPage />;
       case "reports":
       return <ReportPage />;
+      case "paymentReceipts":
+  return <PaymentReceiptPage />;
       default:
         return null;
     }
@@ -1750,7 +1773,13 @@ export default function App() {
   <FileText size={20} />
   <span>{t("reportsTitle")}</span>
 </button>
-
+<button
+  className={activeTab === "paymentReceipts" ? "active" : ""}
+  onClick={() => openModule("paymentReceipts")}
+>
+  <ReceiptText size={20} />
+  <span>Receipt</span>
+</button>
 </nav>
 
 
