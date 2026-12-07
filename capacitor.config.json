@@ -1,7 +1,7 @@
 
 {
-  "appId": "com.nextgen.engineers",
-  "appName": "NextGen Management",
+  "appId": "com.shreya.engineers",
+  "appName": "Shreya Management",
   "webDir": "dist",
   "plugins": {
     "SplashScreen": {

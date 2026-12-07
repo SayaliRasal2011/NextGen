@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 const translations = {
   en: {
     // App & Navigation
-    appName: 'NEXTGEN',
+    appName: 'SHREYA',
     appSubtitle: 'ECOSITE MANAGER',
     workspace: 'WORKSPACE',
     dashboardNav: 'Dashboard',
@@ -17,6 +17,7 @@ const translations = {
     logoutAlert: 'Logged out successfully',
     nameOfClient: 'NAME OF CLIENT',
     nameOfProject: 'NAME OF PROJECT',
+    contactNoLabel: 'Contact No.',
     // Topbar
     topPlan: 'Plan',
     topTrack: 'Track',
@@ -67,7 +68,7 @@ const translations = {
     gstInvoices: 'GST Invoices',
 
     // Footer
-    footerTitle: 'NextGen EcoSite Manager',
+    footerTitle: 'SHREYA EcoSite Manager',
     footerSlogan: 'Build smarter. Build greener.',
 
     // Mobile Bottom Navigation
@@ -240,6 +241,10 @@ const translations = {
     defaultClientName: 'Client Name',
     pdfType: 'PDF',
     imageType: 'Image',
+// English
+reportsTitle: "Reports",
+reportsDesc: "View and manage business reports",
+
 
 
     quotationsRecords: 'Quotation Records',
@@ -780,6 +785,10 @@ prepareProfessionalEstimate: 'Prepare a professional project estimate',
     exampleName: "उदा. रमेश कुमार",
     unableToSaveWorker: "कामगार सेव्ह करता आला नाही: ",
     unableToSaveAttendance: "हजेरी सेव्ह करता आली नाही: ",
+    contactNoLabel: 'संपर्क क्रमांक',
+    // Marathi
+reportsTitle: "अहवाल",
+reportsDesc: "व्यवसायाचे अहवाल पहा आणि व्यवस्थापित करा",
 
   }
 };

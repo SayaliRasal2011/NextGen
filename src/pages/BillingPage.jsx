@@ -97,8 +97,49 @@ export default function BillingPage() {
   const [loading, setLoading] = useState(true);
   
   const unitOptions = [
-    'sqft', 'cum', 'bags', 'r', 'kg', 'nos', 'hours', 'days', 'ls'
-  ];
+ 'mm',
+    'cm',
+    'm',
+    'R. ft.',
+    'R. mtr.',
+
+    // Area
+    'Sq. ft.',
+    'Sq. mtr.',
+    'Sq. yd.',
+    'Sq. inch',
+
+    // Volume
+    'Cu. ft.',
+    'Cu. mtr.',
+    'Cu. inch',
+    'Litres',
+
+    // Weight
+    'mg',
+    'Grams',
+    'Kg',
+    'Quintal',
+    'Metric Ton',
+
+    // Quantity
+    'Nos',
+    'Pcs',
+    'Set',
+    'Pair',
+    'Box',
+    'Packet',
+    'Bundle',
+    'Roll',
+    'Bags',
+    'Sheets',
+    'Length',
+
+    // Construction materials
+    'Brass',
+    'CFT',
+    'RFT',
+    ];
 
   const [isGst, setIsGst] = useState(true);
   const [gstRate, setGstRate] = useState(18);
@@ -238,14 +279,14 @@ export default function BillingPage() {
       isGst,
 
       company: {
-        name: 'NEXTGEN CONSTRUCTION',
+        name: 'SHREYA CONSTRUCTION',
         address:
-          'S No 346/3/B/4, Ground floor, Karbharinagar, Jamdar Road, Baramati Pune, 413102',
-        gstin: isGst ? '27CFDPN2325F1ZP' : '',
+          'Patas Road, Baramati, 413102',
+        gstin: isGst ? '' : '',
         bankName:
-          'COSMOS BANK THE COSMOS CO-OP. BANK LTD. (Multistate Scheduled Bank)',
-        accountNo: '0141001011972 (CURRENT ACCOUNT)',
-        ifsc: 'COSB0000014'
+          '',
+        accountNo: '',
+        ifsc: ''
       },
 
       billFrom: {
@@ -604,8 +645,7 @@ const handleShareInvoice = async () => {
     const imageHeight = canvas.height * scale;
 
     const x = (pageWidth - imageWidth) / 2;
-    const y = (pageHeight - imageHeight) / 2;
-
+const y = margin;
     const imageData = canvas.toDataURL('image/jpeg', 0.95);
 
     pdf.addImage(
@@ -1990,7 +2030,7 @@ const handleShareInvoice = async () => {
 
             <div>
               <div className="bill-eyebrow">
-                NEXTGEN / FINANCIAL MANAGEMENT
+                SHREYA / FINANCIAL MANAGEMENT
               </div>
 
               <h2 className="bill-page-title">

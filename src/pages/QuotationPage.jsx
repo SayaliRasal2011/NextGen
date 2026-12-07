@@ -96,14 +96,48 @@ export default function QuotationPage() {
     const [isSaving, setIsSaving] = useState(false);
 
     const unitOptions = [
-        'Sq. ft.',
-        'Cu. mtr.',
-        'R. mtr.',
-        'Bags',
-        'Nos',
-        'Hours',
-        'Days',
-        'L.S.'
+         'mm',
+    'cm',
+    'm',
+    'R. ft.',
+    'R. mtr.',
+
+    // Area
+    'Sq. ft.',
+    'Sq. mtr.',
+    'Sq. yd.',
+    'Sq. inch',
+
+    // Volume
+    'Cu. ft.',
+    'Cu. mtr.',
+    'Cu. inch',
+    'Litres',
+
+    // Weight
+    'mg',
+    'Grams',
+    'Kg',
+    'Quintal',
+    'Metric Ton',
+
+    // Quantity
+    'Nos',
+    'Pcs',
+    'Set',
+    'Pair',
+    'Box',
+    'Packet',
+    'Bundle',
+    'Roll',
+    'Bags',
+    'Sheets',
+    'Length',
+
+    // Construction materials
+    'Brass',
+    'CFT',
+    'RFT',
     ];
 
     const [isGst, setIsGst] = useState(true);
@@ -111,7 +145,7 @@ export default function QuotationPage() {
     const [clientName, setClientName] = useState('');
     const [siteLocation, setSiteLocation] = useState('');
     const [layoutDetails, setLayoutDetails] = useState('Civil Work (as per discussion)');
-    const [contractorName, setContractorName] = useState('AV TECH Baramati');
+    const [contractorName, setContractorName] = useState('');
     const [projectName, setProjectName] = useState('');
 
     const [items, setItems] = useState([
@@ -164,29 +198,41 @@ export default function QuotationPage() {
 
     // PRINT QUOTATION
     // GENERATE AND SHARE QUOTATION PDF
+
 const handlePrint = async () => {
+    const element = document.getElementById('qt-printable');
+
     try {
         if (!selectedQuotation) {
             alert('Please select a quotation first.');
             return;
         }
 
-        const element = document.getElementById('qt-printable');
-
         if (!element) {
             alert('Quotation document not found.');
             return;
         }
 
+        // Apply compact A4 export layout
+        element.classList.add('pdf-export');
+
+        // Wait for layout to update
+        await new Promise(resolve => requestAnimationFrame(resolve));
+
         const canvas = await html2canvas(element, {
-            scale: 2,
+            scale: 4,
             useCORS: true,
             allowTaint: false,
             backgroundColor: '#ffffff',
             logging: false,
-            windowWidth: element.scrollWidth,
-            windowHeight: element.scrollHeight
+            width: 794,
+            windowWidth: 794,
+            scrollX: 0,
+            scrollY: 0
         });
+
+        // Restore normal quotation view
+        element.classList.remove('pdf-export');
 
         const pdf = new jsPDF({
             orientation: 'portrait',
@@ -195,96 +241,75 @@ const handlePrint = async () => {
             compress: true
         });
 
+        // A4 dimensions
         const pageWidth = 210;
         const pageHeight = 297;
-        const margin = 8;
+        const margin = 6;
 
-        const contentWidth = pageWidth - (margin * 2);
-        const contentHeight = pageHeight - (margin * 2);
+        const availableWidth = pageWidth - margin * 2;
+        const availableHeight = pageHeight - margin * 2;
 
-        // Calculate how much canvas content fits on one PDF page
-        const pageCanvasHeight =
-            canvas.width * contentHeight / contentWidth;
-
-        let renderedHeight = 0;
-        let pageNumber = 0;
-
-        while (renderedHeight < canvas.height) {
-            const remainingHeight = canvas.height - renderedHeight;
-
-            const currentPageHeight = Math.min(
-                pageCanvasHeight,
-                remainingHeight
-            );
-
-            const pageCanvas = document.createElement('canvas');
-
-            pageCanvas.width = canvas.width;
-            pageCanvas.height = Math.ceil(currentPageHeight);
-
-            const context = pageCanvas.getContext('2d');
-
-            context.fillStyle = '#ffffff';
-            context.fillRect(
-                0,
-                0,
-                pageCanvas.width,
-                pageCanvas.height
-            );
-
-            context.drawImage(
-                canvas,
-                0,
-                Math.floor(renderedHeight),
-                canvas.width,
-                pageCanvas.height,
-                0,
-                0,
-                canvas.width,
-                pageCanvas.height
-            );
-
-            if (pageNumber > 0) {
-                pdf.addPage();
-            }
-
-            const imageData = pageCanvas.toDataURL('image/jpeg', 0.95);
-
-            const imageHeight =
-                currentPageHeight * contentWidth / canvas.width;
-
-            pdf.addImage(
-                imageData,
-                'JPEG',
-                margin,
-                margin,
-                contentWidth,
-                imageHeight,
-                undefined,
-                'FAST'
-            );
-
-            renderedHeight += currentPageHeight;
-            pageNumber++;
-        }
-
-        const quotationNumber =
-            selectedQuotation.quotationNumber || 'Quotation';
-
-        const safeQuotationNumber = quotationNumber.replace(
-            /[^a-zA-Z0-9_-]/g,
-            '_'
+        // Fit complete quotation inside one A4 page
+        const scale = Math.min(
+            availableWidth / canvas.width,
+            availableHeight / canvas.height
         );
 
-        const fileName = `NextGen_Quotation_${safeQuotationNumber}.pdf`;
+        const imageWidth = canvas.width * scale;
+        const imageHeight = canvas.height * scale;
 
-        const pdfBase64 = pdf.output('datauristring').split(',')[1];
+        // Center the quotation
+      const x = (pageWidth - imageWidth) / 2;
+const y = margin;
 
-        if (!pdfBase64) {
-            throw new Error('Unable to generate quotation PDF.');
-        }
+const imageData = canvas.toDataURL('image/jpeg', 0.98);
 
-        await shareQuotationPDF({
+pdf.addImage(
+    imageData,
+    'JPEG',
+    x,
+    y,
+    imageWidth,
+    imageHeight,
+    undefined,
+    'FAST'
+);
+
+// Get quotation number
+const quotationNumber =
+    selectedQuotation.quotationNumber || 'Quotation';
+
+const safeQuotationNumber = String(quotationNumber)
+    .replace(/[^a-zA-Z0-9_-]/g, '_');
+
+// Get client name
+const clientName =
+    selectedQuotation.customerName ||
+    selectedQuotation.clientName ||
+    selectedQuotation.customer?.name ||
+    selectedQuotation.client?.name ||
+    selectedQuotation.partyName ||
+    selectedQuotation.customer ||
+    'Client';
+
+const safeClientName = String(clientName)
+    .replace(/[<>:"/\\|?*]/g, '')
+    .trim()
+    .replace(/\s+/g, '_');
+
+// Create PDF filename
+const fileName =
+    `${safeClientName}_Quotation_${safeQuotationNumber}.pdf`;
+
+// Convert PDF to Base64
+const pdfBase64 = pdf.output('datauristring').split(',')[1];
+
+if (!pdfBase64) {
+    throw new Error('Unable to generate quotation PDF.');
+}
+
+
+await shareQuotationPDF({
             fileName,
             base64: pdfBase64,
             title: `Quotation ${quotationNumber}`,
@@ -293,9 +318,19 @@ const handlePrint = async () => {
 
     } catch (error) {
         console.error('Error generating quotation PDF:', error);
-        alert('Unable to generate or share quotation PDF. Please try again.');
+
+        alert(
+            'Unable to generate or share quotation PDF. Please try again.'
+        );
+
+    } finally {
+        // Ensure normal screen layout is always restored
+        if (element) {
+            element.classList.remove('pdf-export');
+        }
     }
 };
+
 
     // CALCULATE TOTALS
     const calculateTotals = (qt) => {
@@ -442,11 +477,11 @@ const handlePrint = async () => {
                 : 0,
 
             company: {
-                name: 'NEXTGEN CONSTRUCTION',
-                gstin: '27CFDPN2325F1ZP',
+                name: 'SHREYA CONSTRUCTION',
+                gstin: '',
                 officeAddress:
-                    'Office Address: S No 346/3/B/4, Ground floor, Karbharinagar, Baramati, 413102',
-                contact: '+91 9822000000'
+                    'Office Address: Patas Road, Baramati, 413102',
+                contact: '+91 8208980639'
             },
 
             clientName: clientName || 'Client Name',
@@ -455,7 +490,7 @@ const handlePrint = async () => {
 
             layoutDetails: layoutDetails || 'Civil Work',
 
-            contractorName: contractorName || 'AV TECH Baramati',
+            contractorName: contractorName || '',
 
             projectName: projectName || 'General Project',
 
@@ -1680,7 +1715,112 @@ const handlePrint = async () => {
                         flex: 1;
                     }
                 }
+/* A4 PDF EXPORT LAYOUT */
+/* A4 PDF EXPORT LAYOUT */
+.qt-paper.pdf-export {
+    width: 794px !important;
+    min-width: 794px !important;
+    max-width: 794px !important;
+    margin: 0 !important;
+    padding: 24px 28px !important;
+    border: none !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    font-size: 12px !important;
+    overflow: visible !important;
+}
 
+.qt-paper.pdf-export .qt-paper-header {
+    gap: 14px !important;
+    padding-bottom: 12px !important;
+}
+
+.qt-paper.pdf-export .qt-paper-logo {
+    width: 70px !important;
+    height: 70px !important;
+}
+
+.qt-paper.pdf-export .qt-paper-company h2 {
+    font-size: 21px !important;
+    margin-bottom: 5px !important;
+}
+
+.qt-paper.pdf-export .qt-paper-company p {
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+    margin: 4px 0 !important;
+}
+
+.qt-paper.pdf-export .qt-paper-title {
+    font-size: 18px !important;
+    padding: 12px 0 !important;
+    letter-spacing: 2px !important;
+}
+
+.qt-paper.pdf-export .qt-paper-title div {
+    font-size: 12px !important;
+    margin-top: 5px !important;
+}
+
+.qt-paper.pdf-export .qt-paper-table {
+    margin-top: 9px !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+}
+
+.qt-paper.pdf-export .qt-paper-table td,
+.qt-paper.pdf-export .qt-paper-table th {
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+}
+
+.qt-paper.pdf-export .qt-paper-table th {
+    font-size: 10px !important;
+}
+
+.qt-paper.pdf-export .qt-paper-section {
+    font-size: 11px !important;
+    padding: 8px !important;
+}
+
+.qt-paper.pdf-export .qt-paper-notes {
+    font-size: 11px !important;
+    line-height: 1.6 !important;
+    margin: 7px 0 !important;
+    padding-left: 20px !important;
+}
+
+.qt-paper.pdf-export .qt-paper-signature {
+    margin-top: 30px !important;
+    font-size: 11px !important;
+}
+
+.qt-paper.pdf-export .qt-paper-signature div:last-child {
+    width: 160px !important;
+    padding-top: 7px !important;
+}
+
+.qt-paper.pdf-export .qt-paper-gap td {
+    height: 16px !important;
+    padding: 0 !important;
+    border: none !important;
+    background: white !important;
+}
+
+
+.qt-paper.pdf-export .qt-paper-notes {
+    font-size: 10px !important;
+    line-height: 1.5 !important;
+    margin: 8px 0 !important;
+    padding-left: 22px !important;
+    list-style-type: disc !important;
+}
+
+.qt-paper.pdf-export .qt-paper-notes li {
+    padding-left: 3px !important;
+    margin-bottom: 3px !important;
+}
                 @media print {
 
                     @page {
@@ -1772,13 +1912,10 @@ const handlePrint = async () => {
                             <div className="qt-paper-company">
 
                                 <h2>
-                                    {selectedQuotation.company?.name || 'NEXTGEN CONSTRUCTION'}
+                                    {selectedQuotation.company?.name || 'SHREYA CONSTRUCTION'}
                                 </h2>
 
-                                <p>
-                                    {t('gstinLabel')}: {selectedQuotation.company?.gstin || ''}
-                                </p>
-
+                                
                                 <p>
                                     {selectedQuotation.company?.officeAddress || ''}
                                 </p>
@@ -1868,7 +2005,9 @@ const handlePrint = async () => {
                                         {selectedQuotation.projectName}
                                     </td>
                                 </tr>
-
+<tr className="qt-paper-gap">
+    <td colSpan="2"></td>
+</tr>
                                 <tr>
                                     <td
                                         colSpan="2"
@@ -1917,7 +2056,7 @@ const handlePrint = async () => {
                             <tbody>
 
                                 {[...Array(Math.max(
-                                    10,
+                                    12,
                                     selectedQuotation.items?.length || 0
                                 ))].map((_, idx) => {
 
@@ -2058,21 +2197,20 @@ const handlePrint = async () => {
                                 <tr>
                                     <td>
 
-                                        <ol className="qt-paper-notes">
+                                       <ul className="qt-paper-notes">
 
-                                            {(Array.isArray(selectedQuotation.notes)
-                                                ? selectedQuotation.notes
-                                                : []
-                                            ).map((note, i) => (
+    {(Array.isArray(selectedQuotation.notes)
+        ? selectedQuotation.notes
+        : []
+    ).map((note, i) => (
 
-                                                <li key={i}>
-                                                    {note}
-                                                </li>
+        <li key={i}>
+            {note}
+        </li>
 
-                                            ))}
+    ))}
 
-                                        </ol>
-
+</ul>
                                     </td>
                                 </tr>
 
@@ -2083,7 +2221,7 @@ const handlePrint = async () => {
                         <div className="qt-paper-signature">
 
                             <div>
-                                For {selectedQuotation.company?.name || 'NEXTGEN CONSTRUCTION'}
+                                For {selectedQuotation.company?.name || 'SHREYA CONSTRUCTION'}
                             </div>
 
                             <div>

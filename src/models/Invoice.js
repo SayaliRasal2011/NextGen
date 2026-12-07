@@ -15,12 +15,12 @@ const invoiceSchema = new mongoose.Schema({
   isGst: { type: Boolean, default: true },
   gstRate: { type: Number, default: 18 },
   company: {
-    name: { type: String, default: 'NEXTGEN CONSTRUCTION' },
-    address: { type: String, default: 'S No 346/3/B/4, Ground floor, Karbharinagar, Jamdar Road, Baramati Pune, 413102' },
-    gstin: { type: String, default: '27CFDPN2325F1ZP' },
-    bankName: { type: String, default: 'COSMOS BANK THE COSMOS CO-OP. BANK LTD. (Multistate Scheduled Bank)' },
-    accountNo: { type: String, default: '0141001011972 (CURRENT ACCOUNT)' },
-    ifsc: { type: String, default: 'COSB0000014' }
+    name: { type: String, default: 'SHREYA CONSTRUCTION' },
+    address: { type: String, default: 'Patas Road, Baramati, 413102' },
+    gstin: { type: String, default: '' },
+    bankName: { type: String, default: '' },
+    accountNo: { type: String, default: '' },
+    ifsc: { type: String, default: '' }
   },
   billFrom: {
     name: { type: String, required: true },

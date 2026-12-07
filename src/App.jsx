@@ -16,6 +16,7 @@ const QuotationPage = lazy(() => import("./pages/QuotationPage.jsx"));
 const BillingPage = lazy(() => import("./pages/BillingPage.jsx"));
 const LaborPage = lazy(() => import("./pages/LaborPage.jsx"));
 const ProjectHandlingPage = lazy(() => import("./pages/ProjectHandlingPage.jsx"));
+const ReportPage = lazy(() => import("./pages/ReportPage.jsx"));
 
 import { useLanguage } from "./context/LanguageContext.jsx";
 
@@ -55,7 +56,16 @@ const modules = [
     icon: FolderKanban,
     color: "projects",
     image: "/reports.png"
-  }
+  },
+
+  {
+  id: "reports",
+  titleKey: "reportsTitle",
+  descKey: "reportsDesc",
+  icon: FileText,
+  color: "reports",
+  image: "/reports.png"
+}
 ];
 
 /* =========================================
@@ -1222,15 +1232,16 @@ export default function App() {
     { id: "billing", title: t("billingInvoices"), icon: ReceiptText },
     { id: "quotations", title: t("quotations"), icon: FileText },
     { id: "labors", title: t("laborManagement"), icon: HardHat },
-    { id: "projects", title: t("projectHandling"), icon: FolderKanban }
+    { id: "projects", title: t("projectHandling"), icon: FolderKanban },
+    { id: "reports", title: t("reportsTitle"), icon: FileText },
   ];
 
   const quickActions = [
     { title: t("newBill"), id: "billing", icon: ReceiptText },
     { title: t("newQuotation"), id: "quotations", icon: FileText },
     { title: t("addLabour"), id: "labors", icon: HardHat },
-    { title: t("openProjects"), id: "projects", icon: Plus }
-  ];
+    { title: t("openProjects"), id: "projects", icon: Plus },
+{ title: t("reportsTitle"), id: "reports", icon: FileText },  ];
 
   const openModule = (id) => {
     setActiveTab(id);
@@ -1248,6 +1259,8 @@ export default function App() {
         return <LaborPage />;
       case "projects":
         return <ProjectHandlingPage />;
+      case "reports":
+      return <ReportPage />;
       default:
         return null;
     }
@@ -1278,7 +1291,8 @@ export default function App() {
 
           <div className="eco-brand-symbol">
             <img
-              src="/logo.png"
+               src={`${import.meta.env.BASE_URL}logo.png`}
+
               alt="NextGen Logo"
               className="eco-brand-logo"
             />
@@ -1729,7 +1743,13 @@ export default function App() {
     <FolderKanban size={20} />
     <span>{t("navProjects")}</span>
   </button>
-
+<button
+  className={activeTab === "reports" ? "active" : ""}
+  onClick={() => openModule("reports")}
+>
+  <FileText size={20} />
+  <span>{t("reportsTitle")}</span>
+</button>
 
 </nav>
 
