@@ -31,7 +31,9 @@ const formatReport = report => {
 
 const validPositiveAmount = value => {
   if (value === '' || value === undefined || value === null) return null;
+
   const amount = Number(value);
+
   return Number.isFinite(amount) && amount > 0 ? amount : null;
 };
 
@@ -51,6 +53,7 @@ router.get('/', async (req, res) => {
     return res.json(reports.map(formatReport));
   } catch (error) {
     console.error('Get work budgets error:', error);
+
     return res.status(500).json({
       message: 'Unable to fetch work budgets.',
       error: error.message
@@ -175,8 +178,8 @@ router.put('/:id', async (req, res) => {
         });
       }
 
-      // Budget can be lower than the amount already paid.
-      // Negative remaining balance is allowed.
+      // Allow budget to be lower than total payments.
+      // Negative balance is allowed.
       report.totalBudget = budget;
     }
 
@@ -188,7 +191,7 @@ router.put('/:id', async (req, res) => {
 
     if (error.code === 11000) {
       return res.status(409).json({
-        message: 'This work name already exists for this project.'
+        message: 'This work name already exists in this project.'
       });
     }
 
@@ -223,7 +226,9 @@ router.post('/:id/records', async (req, res) => {
       });
     }
 
-    // No budget limit: payment can exceed the remaining budget.
+    // IMPORTANT:
+    // Do not compare payment with remaining budget.
+    // Payments above the work budget are allowed.
     report.records.push({
       date: req.body.date || new Date().toISOString().slice(0, 10),
       paidTo: String(req.body.paidTo || '').trim(),
@@ -285,7 +290,7 @@ router.put('/:id/records/:recordId', async (req, res) => {
       });
     }
 
-    // No remaining-budget restriction when editing payments.
+    // Editing a payment also has no remaining-budget restriction.
     if (req.body.date !== undefined) {
       record.date = req.body.date;
     }
@@ -341,6 +346,7 @@ router.delete('/:id/records/:recordId', async (req, res) => {
     }
 
     record.deleteOne();
+
     await report.save();
 
     return res.json({
