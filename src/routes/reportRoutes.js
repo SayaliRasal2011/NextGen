@@ -1,3 +1,4 @@
+
 import express from 'express';
 import mongoose from 'mongoose';
 import Report from '../models/Report.js';
@@ -5,67 +6,96 @@ import Report from '../models/Report.js';
 const router = express.Router();
 
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const validObjectId = id => mongoose.Types.ObjectId.isValid(id);
+
+const getTotalPaid = records =>
+  (Array.isArray(records) ? records : []).reduce(
+    (sum, item) => sum + (Number(item.amount) || 0),
+    0
+  );
 
 const formatReport = report => {
-  const data = report.toObject ? report.toObject() : report;
+  const data = report?.toObject ? report.toObject() : report;
   const records = Array.isArray(data.records) ? data.records : [];
-  const totalPaid = records.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-  const totalBudget = Number(data.totalBudget || 0);
+  const totalPaid = getTotalPaid(records);
+  const totalBudget = Number(data.totalBudget) || 0;
 
   return {
     ...data,
     records,
+    totalBudget,
     totalPaid,
     remainingBudget: totalBudget - totalPaid
   };
 };
 
-const validObjectId = id => mongoose.Types.ObjectId.isValid(id);
+const validPositiveAmount = value => {
+  if (value === '' || value === undefined || value === null) return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount > 0 ? amount : null;
+};
 
-// GET /api/reports or /api/reports?projectId=...
+// GET ALL WORK BUDGETS
 router.get('/', async (req, res) => {
   try {
     const filter = {};
-    if (req.query.projectId) filter.projectId = String(req.query.projectId);
 
-    const reports = await Report.find(filter).sort({ createdAt: -1 }).lean();
-    res.json(reports.map(formatReport));
+    if (req.query.projectId) {
+      filter.projectId = String(req.query.projectId);
+    }
+
+    const reports = await Report.find(filter)
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return res.json(reports.map(formatReport));
   } catch (error) {
     console.error('Get work budgets error:', error);
-    res.status(500).json({ message: 'Unable to fetch work budgets.' });
+    return res.status(500).json({
+      message: 'Unable to fetch work budgets.',
+      error: error.message
+    });
   }
 });
 
-// CREATE A WORK BUDGET
+// CREATE WORK BUDGET
 router.post('/', async (req, res) => {
   try {
     const projectId = String(req.body.projectId || '').trim();
     const projectName = String(req.body.projectName || '').trim();
     const title = String(req.body.title || '').trim();
-    const totalBudget = Number(req.body.totalBudget);
+    const totalBudget = validPositiveAmount(req.body.totalBudget);
 
     if (!projectId || !projectName) {
-      return res.status(400).json({ message: 'Please select a project.' });
+      return res.status(400).json({
+        message: 'Please select a project.'
+      });
     }
+
     if (!title) {
-      return res.status(400).json({ message: 'Please enter the work name.' });
+      return res.status(400).json({
+        message: 'Please enter the work name.'
+      });
     }
-    if (
-      req.body.totalBudget === '' ||
-      req.body.totalBudget === undefined ||
-      !Number.isFinite(totalBudget) ||
-      totalBudget <= 0
-    ) {
-      return res.status(400).json({ message: 'Please enter a valid budget greater than zero.' });
+
+    if (totalBudget === null) {
+      return res.status(400).json({
+        message: 'Please enter a valid budget greater than zero.'
+      });
     }
 
     const duplicate = await Report.findOne({
       projectId,
-      title: { $regex: `^${escapeRegex(title)}$`, $options: 'i' }
+      title: {
+        $regex: `^${escapeRegex(title)}$`,
+        $options: 'i'
+      }
     });
 
     if (duplicate) {
-      return res.status(409).json({ message: 'This work item already exists in this project.' });
+      return res.status(409).json({
+        message: 'This work item already exists in this project.'
+      });
     }
 
     const report = await Report.create({
@@ -76,13 +106,19 @@ router.post('/', async (req, res) => {
       records: []
     });
 
-    res.status(201).json(formatReport(report));
+    return res.status(201).json(formatReport(report));
   } catch (error) {
     console.error('Create work budget error:', error);
+
     if (error.code === 11000) {
-      return res.status(409).json({ message: 'This work name already exists for this project. Check the MongoDB indexes if it happens for another project.' });
+      return res.status(409).json({
+        message: 'This work name already exists for this project.'
+      });
     }
-    res.status(400).json({ message: error.message || 'Unable to save work budget.' });
+
+    return res.status(400).json({
+      message: error.message || 'Unable to save work budget.'
+    });
   }
 });
 
@@ -90,54 +126,75 @@ router.post('/', async (req, res) => {
 router.put('/:id', async (req, res) => {
   try {
     if (!validObjectId(req.params.id)) {
-      return res.status(400).json({ message: 'Invalid work item ID.' });
+      return res.status(400).json({
+        message: 'Invalid work item ID.'
+      });
     }
 
     const report = await Report.findById(req.params.id);
-    if (!report) return res.status(404).json({ message: 'Work item not found.' });
+
+    if (!report) {
+      return res.status(404).json({
+        message: 'Work item not found.'
+      });
+    }
 
     if (req.body.title !== undefined) {
       const title = String(req.body.title || '').trim();
-      if (!title) return res.status(400).json({ message: 'Please enter the work name.' });
+
+      if (!title) {
+        return res.status(400).json({
+          message: 'Please enter the work name.'
+        });
+      }
 
       const duplicate = await Report.findOne({
         _id: { $ne: report._id },
         projectId: report.projectId,
-        title: { $regex: `^${escapeRegex(title)}$`, $options: 'i' }
+        title: {
+          $regex: `^${escapeRegex(title)}$`,
+          $options: 'i'
+        }
       });
+
       if (duplicate) {
-        return res.status(409).json({ message: 'This work item already exists in this project.' });
+        return res.status(409).json({
+          message: 'This work item already exists in this project.'
+        });
       }
+
       report.title = title;
     }
 
     if (req.body.totalBudget !== undefined) {
-      const budget = Number(req.body.totalBudget);
-      if (
-        req.body.totalBudget === '' ||
-        !Number.isFinite(budget) ||
-        budget <= 0
-      ) {
-        return res.status(400).json({ message: 'Please enter a valid budget greater than zero.' });
-      }
+      const budget = validPositiveAmount(req.body.totalBudget);
 
-      const alreadyPaid = report.records.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-      if (budget < alreadyPaid) {
+      if (budget === null) {
         return res.status(400).json({
-          message: `Budget cannot be less than the amount already paid (${alreadyPaid}).`
+          message: 'Please enter a valid budget greater than zero.'
         });
       }
+
+      // Budget can be lower than the amount already paid.
+      // Negative remaining balance is allowed.
       report.totalBudget = budget;
     }
 
     await report.save();
-    res.json(formatReport(report));
+
+    return res.json(formatReport(report));
   } catch (error) {
     console.error('Update work budget error:', error);
+
     if (error.code === 11000) {
-      return res.status(409).json({ message: 'This work name already exists for this project.' });
+      return res.status(409).json({
+        message: 'This work name already exists for this project.'
+      });
     }
-    res.status(400).json({ message: error.message || 'Unable to update work budget.' });
+
+    return res.status(400).json({
+      message: error.message || 'Unable to update work budget.'
+    });
   }
 });
 
@@ -145,30 +202,28 @@ router.put('/:id', async (req, res) => {
 router.post('/:id/records', async (req, res) => {
   try {
     if (!validObjectId(req.params.id)) {
-      return res.status(400).json({ message: 'Invalid work item ID.' });
-    }
-
-    const report = await Report.findById(req.params.id);
-    if (!report) return res.status(404).json({ message: 'Work item not found.' });
-
-    const amount = Number(req.body.amount);
-    if (
-      req.body.amount === '' ||
-      req.body.amount === undefined ||
-      !Number.isFinite(amount) ||
-      amount <= 0
-    ) {
-      return res.status(400).json({ message: 'Please enter a valid payment amount greater than zero.' });
-    }
-
-    const alreadyPaid = report.records.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-    const remaining = Number(report.totalBudget) - alreadyPaid;
-    if (amount > remaining) {
       return res.status(400).json({
-        message: `Payment exceeds the remaining budget of ₹${remaining.toLocaleString('en-IN')}.`
+        message: 'Invalid work item ID.'
       });
     }
 
+    const report = await Report.findById(req.params.id);
+
+    if (!report) {
+      return res.status(404).json({
+        message: 'Work item not found.'
+      });
+    }
+
+    const amount = validPositiveAmount(req.body.amount);
+
+    if (amount === null) {
+      return res.status(400).json({
+        message: 'Please enter a valid payment amount greater than zero.'
+      });
+    }
+
+    // No budget limit: payment can exceed the remaining budget.
     report.records.push({
       date: req.body.date || new Date().toISOString().slice(0, 10),
       paidTo: String(req.body.paidTo || '').trim(),
@@ -177,98 +232,156 @@ router.post('/:id/records', async (req, res) => {
     });
 
     await report.save();
-    res.status(201).json(formatReport(report));
+
+    return res.status(201).json(formatReport(report));
   } catch (error) {
     console.error('Add payment error:', error);
-    res.status(400).json({ message: error.message || 'Unable to save payment.' });
+
+    return res.status(400).json({
+      message: error.message || 'Unable to save payment.'
+    });
   }
 });
 
 // EDIT PAYMENT
 router.put('/:id/records/:recordId', async (req, res) => {
   try {
-    if (!validObjectId(req.params.id) || !validObjectId(req.params.recordId)) {
-      return res.status(400).json({ message: 'Invalid work or payment ID.' });
+    if (
+      !validObjectId(req.params.id) ||
+      !validObjectId(req.params.recordId)
+    ) {
+      return res.status(400).json({
+        message: 'Invalid work or payment ID.'
+      });
     }
 
     const report = await Report.findById(req.params.id);
-    if (!report) return res.status(404).json({ message: 'Work item not found.' });
+
+    if (!report) {
+      return res.status(404).json({
+        message: 'Work item not found.'
+      });
+    }
 
     const record = report.records.id(req.params.recordId);
-    if (!record) return res.status(404).json({ message: 'Payment not found.' });
 
-    const amount = req.body.amount !== undefined ? Number(req.body.amount) : Number(record.amount);
+    if (!record) {
+      return res.status(404).json({
+        message: 'Payment not found.'
+      });
+    }
+
+    const amount = req.body.amount !== undefined
+      ? validPositiveAmount(req.body.amount)
+      : Number(record.amount);
+
     if (
-      req.body.amount === '' ||
+      amount === null ||
       !Number.isFinite(amount) ||
       amount <= 0
     ) {
-      return res.status(400).json({ message: 'Please enter a valid payment amount.' });
+      return res.status(400).json({
+        message: 'Please enter a valid payment amount greater than zero.'
+      });
     }
 
-    const paidWithoutThis = report.records.reduce((sum, item) => {
-      return item._id.toString() === req.params.recordId
-        ? sum
-        : sum + Number(item.amount || 0);
-    }, 0);
-
-    if (paidWithoutThis + amount > Number(report.totalBudget)) {
-      return res.status(400).json({ message: 'Payment exceeds the remaining budget.' });
+    // No remaining-budget restriction when editing payments.
+    if (req.body.date !== undefined) {
+      record.date = req.body.date;
     }
 
-    if (req.body.date !== undefined) record.date = req.body.date;
-    if (req.body.paidTo !== undefined) record.paidTo = String(req.body.paidTo || '').trim();
-    if (req.body.description !== undefined) record.description = String(req.body.description || '').trim();
+    if (req.body.paidTo !== undefined) {
+      record.paidTo = String(req.body.paidTo || '').trim();
+    }
+
+    if (req.body.description !== undefined) {
+      record.description = String(req.body.description || '').trim();
+    }
+
     record.amount = amount;
 
     await report.save();
-    res.json(formatReport(report));
+
+    return res.json(formatReport(report));
   } catch (error) {
     console.error('Edit payment error:', error);
-    res.status(400).json({ message: error.message || 'Unable to update payment.' });
+
+    return res.status(400).json({
+      message: error.message || 'Unable to update payment.'
+    });
   }
 });
 
 // DELETE PAYMENT
 router.delete('/:id/records/:recordId', async (req, res) => {
   try {
-    if (!validObjectId(req.params.id) || !validObjectId(req.params.recordId)) {
-      return res.status(400).json({ message: 'Invalid work or payment ID.' });
+    if (
+      !validObjectId(req.params.id) ||
+      !validObjectId(req.params.recordId)
+    ) {
+      return res.status(400).json({
+        message: 'Invalid work or payment ID.'
+      });
     }
 
     const report = await Report.findById(req.params.id);
-    if (!report) return res.status(404).json({ message: 'Work item not found.' });
+
+    if (!report) {
+      return res.status(404).json({
+        message: 'Work item not found.'
+      });
+    }
 
     const record = report.records.id(req.params.recordId);
-    if (!record) return res.status(404).json({ message: 'Payment not found.' });
+
+    if (!record) {
+      return res.status(404).json({
+        message: 'Payment not found.'
+      });
+    }
 
     record.deleteOne();
     await report.save();
 
-    res.json({
+    return res.json({
       message: 'Payment deleted successfully.',
       report: formatReport(report)
     });
   } catch (error) {
     console.error('Delete payment error:', error);
-    res.status(500).json({ message: 'Unable to delete payment.' });
+
+    return res.status(500).json({
+      message: error.message || 'Unable to delete payment.'
+    });
   }
 });
 
-// DELETE WORK ITEM AND ITS PAYMENT HISTORY
+// DELETE WORK ITEM AND PAYMENT HISTORY
 router.delete('/:id', async (req, res) => {
   try {
     if (!validObjectId(req.params.id)) {
-      return res.status(400).json({ message: 'Invalid work item ID.' });
+      return res.status(400).json({
+        message: 'Invalid work item ID.'
+      });
     }
 
     const report = await Report.findByIdAndDelete(req.params.id);
-    if (!report) return res.status(404).json({ message: 'Work item not found.' });
 
-    res.json({ message: 'Work item and payment history deleted successfully.' });
+    if (!report) {
+      return res.status(404).json({
+        message: 'Work item not found.'
+      });
+    }
+
+    return res.json({
+      message: 'Work item and payment history deleted successfully.'
+    });
   } catch (error) {
     console.error('Delete work budget error:', error);
-    res.status(500).json({ message: 'Unable to delete work item.' });
+
+    return res.status(500).json({
+      message: error.message || 'Unable to delete work item.'
+    });
   }
 });
 

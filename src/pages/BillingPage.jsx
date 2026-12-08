@@ -23,7 +23,7 @@ import {
   Percent,
   Download,
   CheckCircle2,
-    FileSpreadsheet
+  FileSpreadsheet
 
 } from 'lucide-react';
 import { useLanguage } from "../context/LanguageContext.jsx";
@@ -146,7 +146,7 @@ export default function BillingPage() {
   const [clientName, setClientName] = useState('');
   const [clientGstin, setClientGstin] = useState('');
   const [siteLocation, setSiteLocation] = useState('');
-
+  
   const [items, setItems] = useState([
     {
       sn: 1,
@@ -172,7 +172,8 @@ export default function BillingPage() {
         const data = await response.json();
         setInvoices(Array.isArray(data) ? data : []);
       }
-    } catch (error) {
+    }
+    catch (error) {
       console.error('Error fetching invoices:', error);
     } finally {
       setLoading(false);
