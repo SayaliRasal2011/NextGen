@@ -1,33 +1,31 @@
 import mongoose from 'mongoose';
 
-const reportRecordSchema = new mongoose.Schema({
-  date: {
-    type: String,
-    default: () => new Date().toISOString().split('T')[0]
+const paymentRecordSchema = new mongoose.Schema(
+  {
+    date: {
+      type: String,
+      required: true,
+      default: () => new Date().toISOString().slice(0, 10)
+    },
+    paidTo: { type: String, default: '', trim: true },
+    description: { type: String, default: '', trim: true },
+    amount: { type: Number, required: true, min: 0.01 }
   },
-  vendor: {
-    type: String,
-    default: ''
-  },
-  description: {
-    type: String,
-    default: ''
-  },
-  amount: {
-    type: Number,
-    required: true,
-    min: 0
-  }
-}, { timestamps: true });
+  { timestamps: true }
+);
 
-const reportSchema = new mongoose.Schema({
-  title: {
-    type: String,
-    required: true,
-    trim: true,
-    unique: true
+const reportSchema = new mongoose.Schema(
+  {
+    projectId: { type: String, required: true, trim: true, index: true },
+    projectName: { type: String, required: true, trim: true },
+    title: { type: String, required: true, trim: true },
+    totalBudget: { type: Number, required: true, min: 0.01 },
+    records: { type: [paymentRecordSchema], default: [] }
   },
-  records: [reportRecordSchema]
-}, { timestamps: true });
+  { timestamps: true }
+);
+
+// A work name only needs to be unique inside its own project.
+reportSchema.index({ projectId: 1, title: 1 }, { unique: true });
 
 export default mongoose.model('Report', reportSchema);
