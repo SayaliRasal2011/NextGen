@@ -11,23 +11,33 @@ async function createIcon() {
   const icoPath = path.join(outputDir, 'icon.ico');
 
   if (!fs.existsSync(logoPath)) {
-    throw new Error('Logo not found: public/logo.png');
+    throw new Error('New logo not found: ' + logoPath);
   }
 
   fs.mkdirSync(outputDir, { recursive: true });
 
+  // Generate a fresh Windows icon from public/logo.png
   await sharp(logoPath)
+    .rotate()
     .resize(256, 256, {
       fit: 'contain',
-      background: { r: 255, g: 255, b: 255, alpha: 0 }
+      background: {
+        r: 255,
+        g: 255,
+        b: 255,
+        alpha: 0
+      }
     })
     .png()
     .toFile(pngPath);
 
   const ico = await pngToIco(pngPath);
+
   fs.writeFileSync(icoPath, ico);
 
-  console.log('NextGen logo converted successfully!');
+  console.log('New application icon created successfully!');
+  console.log('Source:', logoPath);
+  console.log('ICO:', icoPath);
 }
 
 createIcon().catch(error => {
